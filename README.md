@@ -8,9 +8,8 @@ An interactive travel-storybook web app with a presentation-ready mobile demo.
 pnpm install
 pnpm dev
 ```
-
+- Mobile presentation (run this one): `http://localhost:3000/demo/` 
 - App: `http://localhost:3000/`
-- Mobile presentation: `http://localhost:3000/demo/`
 
 ## Build
 
