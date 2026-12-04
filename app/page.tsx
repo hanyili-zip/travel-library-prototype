@@ -35,7 +35,7 @@ const paperColorHex=(color:Trip["paperColor"]="warm")=>({warm:"#eee6d7",white:"#
 type FloatingEditorAction={label:string;icon:ReactNode;onClick:()=>void;iconOnly?:boolean};
 function FloatingEditorToolbar({actions}:{actions:FloatingEditorAction[]}){return <div className="canvas-tool-dock">{actions.map(action=><button key={action.label} className={action.iconOnly?"is-icon-only":""} aria-label={action.iconOnly?action.label:undefined} onClick={action.onClick}>{action.icon}{!action.iconOnly&&<span>{action.label}</span>}</button>)}</div>}
 const SAMPLE:Trip={
-  id:"sample-yellowstone",
+  id:"sample-yellowstone-v2",
   title:"Yellowstone",
   destination:"Yellowstone, Wyoming",
   destinations:[
@@ -58,23 +58,25 @@ const SAMPLE:Trip={
   ],
   sample:true,
   palette:"fern",
+  paperColor:"warm",
+  bookFont:"editorial",
   stops:[
     {id:"ys1",name:"Yellowstone National Park",location:"Yellowstone National Park, Wyoming, United States",date:"June 12, 2025",photoIds:["yp1","yp3","yp4","yp7"],destinationId:"yd1",latitude:44.6,longitude:-110.5},
     {id:"ys2",name:"Mammoth Hot Springs",location:"Mammoth Hot Springs, Yellowstone National Park, Wyoming, United States",date:"June 13, 2025",photoIds:["yp2","yp6"],destinationId:"yd2",latitude:44.9766,longitude:-110.7016},
     {id:"ys3",name:"Grand Canyon of the Yellowstone",location:"Grand Canyon of the Yellowstone, Yellowstone National Park, Wyoming, United States",date:"June 15, 2025",photoIds:["yp5"],destinationId:"yd3",latitude:44.7203,longitude:-110.4967}
   ],
   bookPages:[
-    {id:"yb1",type:"cover",title:"Yellowstone",photoIds:["yp1"],layout:"editorial",style:"paper",position:"center"},
-    {id:"yb2",type:"map",title:"The storybook",photoIds:[],layout:"atlas",style:"paper",textBlocks:[{id:"yb2-text-title",text:"The storybook",source:"title",x:10,y:12,font:"serif",size:"large",weight:"regular",color:"charcoal",align:"left",treatment:"none"}]},
-    {id:"yb3",type:"photo",stopId:"ys1",photoIds:["yp3"],layout:"hero",style:"paper"},
-    {id:"yb4",type:"duo",stopId:"ys2",photoIds:["yp2","yp6"],layout:"asymmetric",style:"paper"},
-    {id:"yb5",type:"photo",stopId:"ys3",photoIds:["yp5"],layout:"hero",style:"paper"},
-    {id:"yb6",type:"duo",stopId:"ys1",photoIds:["yp4","yp7"],layout:"asymmetric",style:"paper"},
-    {id:"yb7",type:"photo",stopId:"ys1",photoIds:["yp1"],layout:"hero",style:"paper"}
+    {id:"yb1",type:"cover",title:"Yellowstone",photoIds:["yp5"],slots:[{id:"yb1-slot-1",role:"photo",photoId:"yp5",crop:{x:54,y:60,zoom:1.12,fit:"fill"}}],layout:"classic",style:"paper",position:"center"},
+    {id:"yb2",type:"map",title:"June 12–18, 2025",photoIds:[],layout:"atlas",style:"paper"},
+    {id:"yb4",type:"photo",title:"Mammoth Hot Springs",caption:"June 13, 2025",stopId:"ys2",photoIds:["yp2"],slots:[{id:"yb4-slot-1",role:"photo",photoId:"yp2",crop:{x:58,y:64,zoom:1.18,fit:"fill"}}],layout:"cinematic",style:"paper"},
+    {id:"yb5",type:"sequence",caption:"June 12, 2025",photoIds:["yp1","yp6","yp7"],layout:"hero-support",style:"paper"},
+    {id:"yb6",type:"photo",title:"Yellowstone",stopId:"ys3",photoIds:["yp5"],slots:[{id:"yb6-slot-1",role:"photo",photoId:"yp5",crop:{x:52,y:58,zoom:1.08,fit:"fill"}}],layout:"hero",style:"paper",overlayEnabled:true,overlayDate:"June 15, 2025",overlayStyle:"editorial",overlayPlacement:"lower",overlayAlign:"left",overlayColor:"white",overlayTreatment:"shadow",overlayHidden:["location","caption"]},
+    {id:"yb7",type:"duo",title:"Yellowstone National Park",caption:"June 18, 2025",stopId:"ys1",photoIds:["yp4","yp3"],layout:"stacked",style:"paper"}
   ]
 };
-const withoutBundledSamples=(trips:Trip[])=>trips.filter(trip=>!trip.sample);
-const withBundledSample=(stored:Trip[]|null|undefined)=>{const saved=stored||[],override=saved.find(trip=>trip.id===SAMPLE.id);return[override||SAMPLE,...saved.filter(trip=>trip.id!==SAMPLE.id&&!trip.sample)]};
+const BUNDLED_SAMPLE_IDS=new Set(["sample-yellowstone","sample-yellowstone-v2"]);
+const withoutBundledSamples=(trips:Trip[])=>trips.filter(trip=>!trip.sample&&!BUNDLED_SAMPLE_IDS.has(trip.id));
+const withBundledSample=(stored:Trip[]|null|undefined)=>[SAMPLE,...(stored||[]).filter(trip=>!trip.sample&&!BUNDLED_SAMPLE_IDS.has(trip.id))];
 const uid=()=>Math.random().toString(36).slice(2,10);
 const slotRoles=(type:BookPageType):("photo"|"artwork")[]=>type==="duo"?["photo","photo"]:type==="sequence"?["photo","photo","photo"]:type==="grid"?["photo","photo","photo","photo"]:type==="photo-art"?["photo","artwork"]:type==="photo"||type==="cover"?["photo"]:[];
 const defaultCrop=(position?:BookPage["position"]):PhotoCrop=>({x:50,y:position==="top"?20:position==="bottom"?80:50,zoom:1,fit:"fill"});
@@ -532,7 +534,7 @@ function StoryPageContent({page,trip,index,total,goChapter,selectedTextBlockId,o
 }
 const STORY_PAGE_WIDTH=520,STORY_PAGE_HEIGHT=720;
 type StoryPageCanvasProps=Parameters<typeof StoryPageContent>[0]&{className?:string};
-function StoryPageCanvas({className="",...props}:StoryPageCanvasProps){const viewport=useRef<HTMLDivElement>(null),[scale,setScale]=useState(1);useEffect(()=>{const element=viewport.current;if(!element)return;const update=()=>{const {width,height}=element.getBoundingClientRect();if(width&&height)setScale(Math.min(width/STORY_PAGE_WIDTH,height/STORY_PAGE_HEIGHT))};update();const observer=new ResizeObserver(update);observer.observe(element);return()=>observer.disconnect()},[]);return <div ref={viewport} className={`story-page-viewport book-font-${props.trip.bookFont||"editorial"} ${className}`}><div className="story-page-canvas" style={{transform:`scale(${scale})`}}><StoryPageContent {...props}/></div></div>}
+function StoryPageCanvas({className="",...props}:StoryPageCanvasProps){const viewport=useRef<HTMLDivElement>(null),[scale,setScale]=useState(1);useEffect(()=>{const element=viewport.current;if(!element)return;const update=()=>{const width=element.clientWidth,height=element.clientHeight;if(width&&height)setScale(Math.min(width/STORY_PAGE_WIDTH,height/STORY_PAGE_HEIGHT))};update();const observer=new ResizeObserver(update);observer.observe(element);return()=>observer.disconnect()},[]);return <div ref={viewport} className={`story-page-viewport book-font-${props.trip.bookFont||"editorial"} ${className}`}><div className="story-page-canvas" style={{transform:`scale(${scale})`}}><StoryPageContent {...props}/></div></div>}
 const StoryPage=StoryPageCanvas;
 type FlipPageProps={page:Page;trip:Trip;index:number;total:number;goChapter:(i:number)=>void};
 const FlipPage=forwardRef<HTMLDivElement,FlipPageProps>(function FlipPage({page,trip,index,total,goChapter},ref){return <div ref={ref} className="paper-sheet" data-density={index===0||index===total-1?"hard":"soft"}><div className="paper-back"/><StoryPageCanvas page={page} trip={trip} index={index} total={total} goChapter={goChapter}/></div>});

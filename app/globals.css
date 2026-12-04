@@ -229,6 +229,7 @@
   background:#101113;
   box-shadow:0 30px 80px rgba(24,26,25,.16),0 8px 24px rgba(24,26,25,.1),inset 0 0 0 1px #505154;
   position:relative;
+  transform:scale(var(--demo-frame-scale,.86));
   transform-origin:center;
 }
 .iphone-demo-screen{
@@ -256,11 +257,8 @@
   transform:translateX(-50%);
   pointer-events:none;
 }
-@media(max-height:920px){.iphone-demo-frame{transform:translateY(-24px) scale(.9)}}
-@media(max-height:810px){.iphone-demo-frame{transform:translateY(-10px) scale(.86)}}
 @media(max-width:560px){
-  .mobile-demo-stage{place-items:start center;padding:16px 0}
-  .iphone-demo-frame{transform:scale(.88);transform-origin:top center}
+  .iphone-demo-frame{transform-origin:center}
 }
 
 /* One mobile safe-area rhythm for every full-screen app header. */
@@ -1080,3 +1078,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline-color:#55555
   .draft-cover{width:82px}
   .draft-row-actions{top:13px}
 }
+
+/* Keep reverse page turns clipped to the physical sheet. */
+.reader .stf__block{overflow:hidden!important}
+.reader .paper-sheet{backface-visibility:hidden}
